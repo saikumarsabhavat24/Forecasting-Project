@@ -22,5 +22,9 @@ jobs:
         run: |
           docker build -t stockvision .
           docker run -d --name stockvision -p 127.0.0.1:8501:8501 stockvision
-          curl --fail --retry 12 --retry-delay 2 --retry-connrefused http://127.0.0.1:8501/_stcore/health
+          # Docker can accept and reset connections until Streamlit starts listening.
+          curl --fail --silent --show-error --retry 15 --retry-delay 2 \
+            --retry-all-errors --max-time 5 --retry-max-time 35 \
+            http://127.0.0.1:8501/_stcore/health || { docker logs stockvision; exit 1; }
           docker exec stockvision python -c "from stockvision.data import SAMPLE, read_csv; print(len(read_csv(SAMPLE.read_bytes())))"
+          docker exec stockvision python -c "from streamlit.testing.v1 import AppTest; app = AppTest.from_file('app.py', default_timeout=60).run(); assert not app.exception and not app.error and len(app.get('plotly_chart')) == 3"
