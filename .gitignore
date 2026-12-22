@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env*
+.streamlit/secrets.toml
+.pytest_cache/
+.ruff_cache/
+.coverage
+.ipynb_checkpoints/
+.virtual_documents/
+.DS_Store
+.idea/
+.vscode/
+*.log
+*.csv
+!TATAMOTORS.NS.csv

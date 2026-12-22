@@ -1,0 +1,9 @@
+**
+!app.py
+!requirements.txt
+!TATAMOTORS.NS.csv
+!stockvision/
+!stockvision/*.py
+!stockvision/style.css
+!.streamlit/
+!.streamlit/config.toml

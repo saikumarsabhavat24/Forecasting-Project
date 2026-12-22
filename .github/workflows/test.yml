@@ -1,0 +1,26 @@
+name: Test StockVision
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip check
+      - run: python -m ruff check app.py stockvision tests
+      - run: python -m pytest -q
+      - name: Build and smoke-test the container
+        run: |
+          docker build -t stockvision .
+          docker run -d --name stockvision -p 127.0.0.1:8501:8501 stockvision
+          curl --fail --retry 12 --retry-delay 2 --retry-connrefused http://127.0.0.1:8501/_stcore/health
+          docker exec stockvision python -c "from stockvision.data import SAMPLE, read_csv; print(len(read_csv(SAMPLE.read_bytes())))"

@@ -1,0 +1,77 @@
+/* StockVision layout, supporting narrow windows and dark system themes. */
+.stApp {background:#f5f8fa; color:#162f42}
+.stMainBlockContainer {max-width:1280px; padding:1.9rem 2.9rem 2.6rem}
+[data-testid="stHeader"] {background:transparent;height:0}
+[data-testid="stToolbar"] {right:0.2rem;top:0.2rem}
+.st-key-controls, .st-key-chart, .st-key-test, .st-key-data {
+  background:white; border:1px solid #dfe7ec; padding:16px 22px 18px;
+  border-radius:16px; box-shadow:0 2px 4px #13384b04
+}
+.st-key-controls [data-testid="stWidgetLabel"] p {color:#4e6576; font-size:0.86rem; font-weight:550}
+.st-key-controls [data-baseweb="select"] > div {background:#f5f8fa; border-color:#dce5eb; color:#142b3d}
+[data-testid="stTabs"] [data-baseweb="tab"] {height:44px; padding:0px 3px}
+[data-testid="stTabs"] [data-baseweb="tab"] p {font-size:0.96rem; font-weight:600}
+[data-testid="stTabs"] [data-baseweb="tab-list"] {gap:1.65rem}
+[data-testid="stTabs"] [data-baseweb="tab-panel"] {padding-top:1.05rem}
+[data-testid="stCaptionContainer"] p, [data-testid="stCaptionContainer"] {color:#52687b !important; line-height:1.5}
+[data-testid="stHeadingWithActionElements"] h3 {font-size:1.22rem;padding:0.25rem 0 0;}
+.mast, .brand, .status, .titlebar, .legend, .legend span, .hero-heading {display:flex; align-items:center}
+.mast {justify-content:space-between; gap:12px; margin:0 0 8px}
+.brand {gap:10px; font-size:1.32rem; font-weight:740;letter-spacing:-0.045em}
+.brand .mark {display:flex; align-items:flex-end; justify-content:center; gap:3px;
+    width:34px; height:34px; border-radius:10px; background:#08766c; padding-bottom:8px}
+.brand .mark i {width:4px; height:8px; background:white; border-radius:1.5px}
+.brand .mark i:nth-child(2) {height:13px}
+.brand .mark i:nth-child(3) {height:18px; background:#99f1cb}
+.brand b {color:#08796f}
+.mast .sub {font-size:0.78rem; color:#5d7182; font-weight:500; letter-spacing:0.01em;
+    padding-left:14px; margin-left:5px; border-left:1px solid #c8d5dd}
+.status {gap:8px; font-size:0.8rem; color:#596e7f; margin-right:1.5rem}
+.status:before {content:""; width:7px; height:7px; border-radius:50%; background:#778b9c}
+.titlebar {justify-content:space-between; gap:10px; flex-wrap:wrap; margin:8px 0 0}
+.hero-heading {gap:12px;flex-wrap:wrap}
+.titlebar .title {font-size:1.75rem; font-weight:700; letter-spacing:-0.04em;line-height:1.3}
+.code {font-size:0.73rem; letter-spacing:0.025em; font-weight:650; padding:4px 9px;
+       background:#e5eeef; color:#326361; border-radius:6px}
+.date {font-size:0.88rem; color:#536b7e}
+.metrics {display:grid;grid-template-columns:1fr 1fr 1.28fr 1fr;
+          border:1px solid #dfe7ec; border-radius:16px; background:#fff; padding:19px 0}
+.stat {min-width:0; padding:0 22px; border-right:1px solid #e8eef2}
+.stat:last-child {border-right:none}
+.stat-label {font-size:0.84rem; color:#526b7b; font-weight:550}
+.amount {font-weight:680; font-size:clamp(1.15rem,2.1vw,1.72rem);letter-spacing:-0.04em;
+         line-height:1.45; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+.stat:nth-child(3) .amount {font-size:clamp(1.07rem,1.82vw,1.52rem); line-height:1.65}
+.stat-foot {font-size:0.77rem;color:#60788a; margin-top:2px}
+.stat:nth-child(2) .amount {color:#6744af}
+.legend {gap:18px; flex-wrap:wrap; color:#486173; font-size:0.83rem}
+.legend span {gap:7px}
+.legend i {display:inline-block;width:22px;border-top:3px solid #008679}
+.legend i.forecast {border-top:3px dashed #7555c6}
+.legend i.interval {border:none;height:12px;background:#e8e1f7;border-radius:3px}
+.section {font-size:1.17rem;letter-spacing:-0.02em;font-weight:650; margin-bottom:8px}
+.disclaimer {font-size:0.8rem; color:#5e7485; text-align:center; margin-top:8px}
+@media (max-width:920px) {
+  .stMainBlockContainer {padding:2rem 1rem}
+  .metrics {grid-template-columns:1fr 1fr; row-gap:16px}
+  .stat:nth-child(2n) {border-right:0}
+  .stat {padding:0 14px}
+  .stat:nth-child(3) .amount {font-size:1.03rem}
+  .mast .sub {display:none}
+}
+@media (max-width:650px) {
+  .stMainBlockContainer {padding:2.5rem 0.8rem 1rem}
+  .st-key-controls, .st-key-chart, .st-key-test, .st-key-data {padding:14px}
+  .st-key-controls [data-testid="stHorizontalBlock"] {flex-wrap:wrap; gap:10px}
+  .st-key-controls [data-testid="stColumn"] {flex:1 1 46%; min-width:0; width:auto}
+  .titlebar .title {font-size:1.5rem}
+  .titlebar {gap:4px}
+  .date, .status {font-size:0.75rem}
+  .status {margin:0}
+  .stat {padding:0 10px}
+  .stat-label {font-size:0.77rem}
+  .stat-foot {font-size:0.72rem}
+  .legend {gap:10px; font-size:0.74rem}
+  [data-testid="stTabs"] [data-baseweb="tab-list"] {gap:1.1rem}
+  [data-testid="stTabs"] [data-baseweb="tab"] p {font-size:0.86rem}
+}
