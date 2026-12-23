@@ -1,4 +1,6 @@
-# StockVision
+# 📈 StockVision – Tata Motors Stock Price Forecasting
+
+**Sabhavat Sai Kumar | IIT Kharagpur**
 
 An interactive Streamlit app that compares ARIMA and SARIMA forecasts with a last-close baseline. It starts with the 245 historical Tata Motors observations in this repository. No API key or notebook run is needed.
 
