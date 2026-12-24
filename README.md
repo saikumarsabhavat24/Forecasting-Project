@@ -2,6 +2,8 @@
 
 **Sabhavat Sai Kumar | IIT Kharagpur**
 
+**[Live Demo on Streamlit](https://forecasting-project-5gksmhjamwqzjenjwpkuet.streamlit.app/)**
+
 An interactive Streamlit app that compares ARIMA and SARIMA forecasts with a last-close baseline. It starts with the 245 historical Tata Motors observations in this repository. No API key or notebook run is needed.
 
 **Start here.** Open **Forecast** to explore the price path and its uncertainty. Use **Backtest** to check each model against known prices. Open **Data & diagnostics** to inspect the source values, stationarity tests and correlations. Each view includes CSV exports.
