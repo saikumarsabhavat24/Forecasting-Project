@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-from html import escape
-import os
 from pathlib import Path
 
 import streamlit as st
-from streamlit.errors import StreamlitSecretNotFoundError
 
 from stockvision import charts
-from stockvision.data import SAMPLE, DataError, fetch_daily, read_csv, valid_symbol
+from stockvision.data import SAMPLE, DataError, read_csv
 from stockvision.model import (
     BASELINE,
     HORIZONS,
@@ -22,7 +19,7 @@ from stockvision.model import (
 )
 
 st.set_page_config(
-    page_title="StockVision · Forecast lab",
+    page_title="StockVision · Stock price forecasting",
     page_icon=":material/monitoring:",
     layout="wide",
 )
@@ -35,88 +32,58 @@ forecast_prices = cache(project)
 analyse = cache(diagnostics)
 
 
-# Only public ticker queries may be shared. The server credential is excluded.
-@st.cache_data(show_spinner=False, ttl=3600, max_entries=32)
-def market(symbol, _credential):
-    return fetch_daily(symbol, _credential)
-
-
-def provider_key():
-    if os.environ.get("ALPHAVANTAGE_API_KEY"):
-        return os.environ["ALPHAVANTAGE_API_KEY"]
-    try:
-        return st.secrets.get("ALPHAVANTAGE_API_KEY", "")
-    except (StreamlitSecretNotFoundError, FileNotFoundError):
-        return ""
+def upload_prices():
+    upload = st.file_uploader(
+        "Upload a CSV with Date and Close columns",
+        type=["csv"],
+        max_upload_size=5,
+        key="prices",
+    )
+    st.caption(
+        "Use 90–2,500 daily prices for one stock. Each date must be unique and "
+        "formatted as YYYY-MM-DD. Use positive closing prices without currency symbols."
+    )
+    if upload is None:
+        sample = read_csv(SAMPLE.read_bytes())
+        download("Download sample CSV", sample.to_frame(), "sample", index=True)
+        st.stop()
+    return read_csv(upload.getvalue())
 
 
 def controls():
     with st.container(key="controls"):
-        left, mid, right, last = st.columns([1.3, 1, 1, 1])
+        left, mid, right, settings = st.columns(
+            [1.2, 1, 1, 0.75], vertical_alignment="bottom"
+        )
         source = left.selectbox(
-            "Data source", ["Tata Motors", "Upload CSV", "Alpha Vantage"], key="source"
+            "Data source", ["Tata Motors", "Upload CSV"], key="source"
         )
-        model = mid.selectbox("Forecast model", ["SARIMA", "ARIMA"])
+        model = mid.selectbox(
+            "Forecast model",
+            ["SARIMA", "ARIMA"],
+            help="ARIMA uses past prices and changes. SARIMA also looks for a repeating pattern.",
+        )
         horizon = right.selectbox(
-            "Forecast horizon", HORIZONS, index=2, format_func=lambda n: f"{n} sessions"
+            "Forecast length",
+            HORIZONS,
+            index=2,
+            format_func=lambda n: f"{n} sessions",
+            help="One session is one trading day. The backtest checks the same number of past sessions.",
         )
-        period = last.selectbox(
-            "SARIMA cycle",
-            PERIODS,
-            index=1,
-            format_func=lambda n: f"{n} observations",
-            help="Used for the SARIMA comparison even when viewing ARIMA. "
-            "Counts observed rows, not months.",
-        )
+        with settings.popover("Settings", icon=":material/tune:", width="stretch"):
+            period = st.selectbox(
+                "SARIMA cycle", PERIODS, index=1, format_func=lambda n: f"{n} sessions"
+            )
+            st.caption(
+                "This sets the length of the repeating pattern for SARIMA. "
+                "The backtest compares both models, even when you select ARIMA."
+            )
         if source == "Tata Motors":
             history = read_csv(SAMPLE.read_bytes())
             title, ticker, currency = "Tata Motors", "TATAMOTORS.NS", "₹"
-        elif source == "Upload CSV":
-            upload = st.file_uploader(
-                "Upload one stock with Date and Close columns",
-                type=["csv"],
-                max_upload_size=5,
-                key="prices",
-            )
-            st.caption(
-                "Use 90–2,500 unique daily rows with YYYY-MM-DD dates and positive closes. "
-                "Prices are shown in the source currency."
-            )
-            if upload is None:
-                st.download_button(
-                    "Download sample CSV",
-                    SAMPLE.read_bytes(),
-                    file_name=SAMPLE.name,
-                    mime="text/csv",
-                    on_click="ignore",
-                )
-                st.stop()
-            history = read_csv(upload.getvalue())
-            title, ticker, currency = "Uploaded prices", "CSV", ""
         else:
-            key = provider_key()
-            if not key:
-                st.info(
-                    "Online prices are optional. Set ALPHAVANTAGE_API_KEY in Streamlit secrets "
-                    "to enable ticker lookup, or choose Tata Motors or Upload CSV."
-                )
-                st.stop()
-            with st.form("ticker"):
-                symbol = st.text_input(
-                    "Alpha Vantage ticker", value="IBM", max_chars=24
-                )
-                submit = st.form_submit_button("Load daily prices", type="primary")
-            if submit:
-                st.session_state.pop("ticker_loaded", None)
-                st.session_state.ticker_loaded = valid_symbol(symbol)
-            if "ticker_loaded" not in st.session_state:
-                st.stop()
-            title, ticker, currency = st.session_state.ticker_loaded, "DAILY", ""
-            with st.spinner("Loading daily closes…"):
-                history = market(title, key)
-            st.caption(
-                "Daily closes in the listing currency. Ticker results are cached for one hour."
-            )
+            history = upload_prices()
+            title, ticker, currency = "Uploaded prices", "CSV", ""
     return history, title, ticker, currency, model, horizon, period
 
 
@@ -165,7 +132,7 @@ def summary(history, currency, model, horizon, forward, scores):
         ("Last close", price(latest, currency), history.index[-1].strftime("%d %b %Y")),
         (f"Session {horizon} forecast", point, change),
         ("95% prediction interval", interval, f"At session {horizon}"),
-        ("Backtest MAPE", error, f"{model} · last {horizon} closes"),
+        ("Average error (MAPE)", error, f"{model} · last {horizon} closes"),
     ]
     cards = "".join(
         f'<div class="stat"><div class="stat-label">{name}</div>'
@@ -302,14 +269,14 @@ def show_data(history, horizon):
 
 
 def main():
-    status = {
-        "Tata Motors": "Historical sample",
-        "Upload CSV": "Uploaded CSV",
-        "Alpha Vantage": "Alpha Vantage",
-    }[st.session_state.get("source", "Tata Motors")]
+    status = (
+        "CSV upload"
+        if st.session_state.get("source") == "Upload CSV"
+        else "Historical sample"
+    )
     st.html(f"""<div class="mast"><div class="brand">
         <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>Stock<b>Vision</b></span><span class="sub">Time series lab</span></div>
+        <span>Stock<b>Vision</b></span><span class="sub">Stock price forecasting</span></div>
         <div class="status">{status}</div></div>""")
     try:
         history, title, ticker, currency, model, horizon, period = controls()
@@ -321,7 +288,7 @@ def main():
         )
         return
     st.html(f"""<div class="titlebar"><div class="hero-heading">
-        <div class="title" role="heading" aria-level="1">{escape(title)}</div>
+        <div class="title" role="heading" aria-level="1">{title}</div>
         <span class="code">{ticker}</span></div>
         <span class="date">{history.index[0]:%d %b %Y} – {history.index[-1]:%d %b %Y}
         &nbsp; · &nbsp; {len(history):,} closes</span></div>""")

@@ -2,6 +2,8 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from stockvision.data import SAMPLE
+
 APP = Path(__file__).resolve().parents[1] / "app.py"
 
 
@@ -22,13 +24,24 @@ def test_default_dashboard_and_model_change():
     assert run.selectbox[1].value == "ARIMA"
 
 
-def test_no_key_or_file_required_at_start(monkeypatch):
-    monkeypatch.delenv("ALPHAVANTAGE_API_KEY", raising=False)
+def test_csv_upload_and_recovery():
     run = AppTest.from_file(str(APP), default_timeout=60).run()
+    assert run.selectbox[0].options == ["Tata Motors", "Upload CSV"]
     run.selectbox[0].select("Upload CSV").run()
     assert not run.exception
-    assert len(run.get("file_uploader")) == 1
-    assert len(run.get("plotly_chart")) == 0
-    run.selectbox[0].select("Alpha Vantage").run()
-    assert not run.exception
-    assert run.info or run.text_input
+    assert len(run.file_uploader) == 1
+    assert not run.get("plotly_chart")
+    assert "Download sample CSV" in [btn.label for btn in run.get("download_button")]
+
+    run.file_uploader[0].upload(
+        "bad.csv", b"Date,Price\n2020-01-01,50", "text/csv"
+    ).run()
+    assert "Date and one Close" in run.error[0].value
+    assert not run.get("plotly_chart")
+
+    run.file_uploader[0].clear().upload(
+        "prices.csv", SAMPLE.read_bytes(), "text/csv"
+    ).run()
+    assert not run.error and not run.exception
+    assert len(run.get("plotly_chart")) == 3
+    assert "Download forecast" in [btn.label for btn in run.get("download_button")]

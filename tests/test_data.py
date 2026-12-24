@@ -1,10 +1,7 @@
-from unittest.mock import Mock, patch
-
 import pandas as pd
 import pytest
-import requests
 
-from stockvision.data import DataError, SAMPLE, read_csv, fetch_daily, valid_symbol
+from stockvision.data import DataError, SAMPLE, read_csv
 
 
 def test_real_sample():
@@ -49,33 +46,18 @@ def test_bad_files(raw, keyword):
         read_csv(raw)
 
 
-def test_symbol():
-    assert valid_symbol(" reliance.bse ") == "RELIANCE.BSE"
-    with pytest.raises(DataError):
-        valid_symbol("ABC&key=xyz")
+def test_two_column_sample_round_trip():
+    sample = read_csv(SAMPLE.read_bytes())
+    exported = sample.to_frame().to_csv(date_format="%Y-%m-%d").encode()
+    assert exported.splitlines()[0] == b"Date,Close"
+    pd.testing.assert_series_equal(read_csv(exported), sample)
 
 
-@patch("stockvision.data.requests.get")
-def test_ticker_fetch(get):
-    content = {
-        str(d.date()): {"4. close": str(80 + i)}
-        for i, d in enumerate(pd.bdate_range("2022-01-01", periods=100))
-    }
-    get.return_value = Mock()
-    get.return_value.json.return_value = {"Time Series (Daily)": content}
-    assert fetch_daily("ibm", "secret").iloc[-1] == 179
-    assert get.call_args.kwargs["params"]["symbol"] == "IBM"
-    assert get.call_args.kwargs["timeout"]
-    assert get.call_args.kwargs["allow_redirects"] is False
+def test_too_many_rows():
+    with pytest.raises(DataError, match="2,500"):
+        read_csv(b"Date,Close\n" + 2501 * b"2020-01-01,5\n")
 
 
-@patch("stockvision.data.requests.get")
-def test_provider_errors_keep_key_private(get):
-    get.return_value.json.return_value = {"Information": "limit for key abcdef"}
-    with pytest.raises(DataError, match="quota") as err:
-        fetch_daily("IBM", "abcdef")
-    assert "abcdef" not in str(err.value)
-    get.side_effect = requests.Timeout("url?apikey=abcdef")
-    with pytest.raises(DataError) as err:
-        fetch_daily("IBM", "abcdef")
-    assert "abcdef" not in str(err.value)
+def test_no_observations():
+    with pytest.raises(DataError, match="No price rows"):
+        read_csv(b"Date,Close\n")

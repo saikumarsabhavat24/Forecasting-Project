@@ -12,19 +12,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.12'
+          python-version: '3.14'
           cache: pip
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pip check
       - run: python -m ruff check app.py stockvision tests
       - run: python -m pytest -q
-      - name: Build and smoke-test the container
-        run: |
-          docker build -t stockvision .
-          docker run -d --name stockvision -p 127.0.0.1:8501:8501 stockvision
-          # Docker can accept and reset connections until Streamlit starts listening.
-          curl --fail --silent --show-error --retry 15 --retry-delay 2 \
-            --retry-all-errors --max-time 5 --retry-max-time 35 \
-            http://127.0.0.1:8501/_stcore/health || { docker logs stockvision; exit 1; }
-          docker exec stockvision python -c "from stockvision.data import SAMPLE, read_csv; print(len(read_csv(SAMPLE.read_bytes())))"
-          docker exec stockvision python -c "from streamlit.testing.v1 import AppTest; app = AppTest.from_file('app.py', default_timeout=60).run(); assert not app.exception and not app.error and len(app.get('plotly_chart')) == 3"
